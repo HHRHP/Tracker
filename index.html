@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Qty Tracker">
+<title>Field Quantity Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f2f2f0;color:#1a1a1a;-webkit-text-size-adjust:100%}
+.top-bar{background:#1a1a1a;color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.top-bar h1{font-size:15px;font-weight:600;letter-spacing:.02em}
+.top-bar .date{font-size:12px;opacity:.55}
+.info-row{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#ddddd8;border-bottom:1px solid #ddddd8}
+.info-cell{background:#f7f7f5;padding:9px 13px}
+.info-cell.full{grid-column:1/-1}
+.info-cell label{display:block;font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.info-cell input{width:100%;border:none;background:transparent;font-size:15px;color:#1a1a1a;font-family:inherit;outline:none;-webkit-appearance:none}
+.section{background:#fff;border-top:1px solid #e0e0dc;margin-top:8px}
+.section:first-of-type{margin-top:0}
+.section-hdr{background:#1a1a1a;color:#fff;padding:10px 14px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.chevron{transition:transform .2s;font-size:10px;opacity:.5}
+.collapsed .chevron{transform:rotate(-90deg)}
+.section-body{overflow:hidden}
+.section-body.collapsed{display:none}
+.col-hdr-row{display:grid;background:#efefeb;border-bottom:1px solid #ddddd8}
+.col-hdr{padding:7px 8px;font-size:10px;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.04em;text-align:center;border-right:1px solid #ddddd8}
+.col-hdr:last-child{border-right:none}
+.entry-row{display:grid;border-bottom:1px solid #e8e8e4}
+.entry-row:last-child{border-bottom:none}
+.entry-row:nth-child(even){background:#fafafa}
+.entry-row:nth-child(odd){background:#fff}
+.cell{border-right:1px solid #e8e8e4;display:flex;align-items:center}
+.cell:last-child{border-right:none}
+.cell-label{padding:10px 10px;font-size:13px;color:#222;line-height:1.3}
+.cell input{width:100%;height:44px;border:none;background:transparent;font-size:14px;color:#1a1a1a;font-family:inherit;text-align:center;outline:none;padding:4px 6px;-webkit-appearance:none}
+.cell input:focus{background:#EAF3DE}
+.add-row-bar{padding:8px 12px;border-top:1px solid #e8e8e4;background:#fafafa}
+.add-btn{font-size:12px;padding:6px 14px;border-radius:8px;border:1px solid #ccc;background:#fff;color:#555;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.add-btn:active{background:#eee}
+.remarks-wrap{padding:12px 14px;background:#fff}
+textarea{width:100%;border:1px solid #ddd;border-radius:8px;padding:10px 12px;font-size:14px;font-family:inherit;color:#1a1a1a;background:#fafafa;resize:none;height:110px;outline:none;-webkit-appearance:none}
+textarea:focus{border-color:#888;background:#fff}
+.save-bar{padding:14px 16px;background:#fff;border-top:1px solid #e0e0dc;margin-top:8px}
+.save-btn{width:100%;padding:14px;background:#1a1a1a;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.save-btn:active{background:#333}
+.saved-msg{text-align:center;font-size:12px;color:#3B6D11;margin-top:8px;min-height:18px;font-weight:500}
+.clear-btn{width:100%;padding:10px;background:transparent;color:#888;border:1px solid #ddd;border-radius:10px;font-size:13px;font-family:inherit;cursor:pointer;margin-top:8px;-webkit-tap-highlight-color:transparent}
+.clear-btn:active{background:#f5f5f5}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <h1>Field Quantity Tracker</h1>
+  <span class="date" id="today-date"></span>
+</div>
+
+<div class="info-row">
+  <div class="info-cell full">
+    <label>Project Name</label>
+    <input type="text" id="proj-name" placeholder="Enter project name">
+  </div>
+  <div class="info-cell">
+    <label>Project No.</label>
+    <input type="text" id="proj-no" placeholder="—">
+  </div>
+  <div class="info-cell">
+    <label>Date</label>
+    <input type="date" id="entry-date">
+  </div>
+</div>
+
+<div class="section" id="sec-rock">
+  <div class="section-hdr" onclick="toggle('rock')">Rock <span class="chevron">▼</span></div>
+  <div class="section-body" id="body-rock">
+    <div class="col-hdr-row" style="grid-template-columns:1fr 1fr 1fr 1.7fr">
+      <div class="col-hdr">Length</div>
+      <div class="col-hdr">Width</div>
+      <div class="col-hdr">Depth</div>
+      <div class="col-hdr">Notes / Station</div>
+    </div>
+    <div id="rock-rows"></div>
+    <div class="add-row-bar">
+      <button class="add-btn" onclick="addRockRow()">+ Add row</button>
+    </div>
+  </div>
+</div>
+
+<div class="section" id="sec-spoil">
+  <div class="section-hdr" onclick="toggle('spoil')">Restricted Spoil <span class="chevron">▼</span></div>
+  <div class="section-body" id="body-spoil">
+    <div class="col-hdr-row" style="grid-template-columns:1.2fr 1fr 1.7fr">
+      <div class="col-hdr">Depth</div>
+      <div class="col-hdr">LF</div>
+      <div class="col-hdr">Notes / Station</div>
+    </div>
+    <div id="spoil-rows"></div>
+  </div>
+</div>
+
+<div class="section" id="sec-trees">
+  <div class="section-hdr" onclick="toggle('trees')">Trees <span class="chevron">▼</span></div>
+  <div class="section-body" id="body-trees">
+    <div class="col-hdr-row" style="grid-template-columns:1.2fr 1fr 1.7fr">
+      <div class="col-hdr">Trunk Diameter</div>
+      <div class="col-hdr">Qty</div>
+      <div class="col-hdr">Notes / Location</div>
+    </div>
+    <div id="trees-rows"></div>
+  </div>
+</div>
+
+<div class="section" id="sec-dig">
+  <div class="section-hdr" onclick="toggle('dig')">Exploratory Digging <span class="chevron">▼</span></div>
+  <div class="section-body" id="body-dig">
+    <div class="col-hdr-row" style="grid-template-columns:1.4fr 1fr 1.7fr">
+      <div class="col-hdr">Crew Type</div>
+      <div class="col-hdr">Hours</div>
+      <div class="col-hdr">Notes / Location</div>
+    </div>
+    <div id="dig-rows"></div>
+  </div>
+</div>
+
+<div class="section" id="sec-locates">
+  <div class="section-hdr" onclick="toggle('locates')">Utility Locates <span class="chevron">▼</span></div>
+  <div class="section-body" id="body-locates">
+    <div class="col-hdr-row" style="grid-template-columns:1.2fr 1fr 1.7fr">
+      <div class="col-hdr">Utility Type</div>
+      <div class="col-hdr">Count</div>
+      <div class="col-hdr">Notes / Station</div>
+    </div>
+    <div id="locates-rows"></div>
+  </div>
+</div>
+
+<div class="section" id="sec-remarks">
+  <div class="section-hdr" onclick="toggle('remarks')">Daily Remarks / Issues <span class="chevron">▼</span></div>
+  <div class="section-body" id="body-remarks">
+    <div class="remarks-wrap">
+      <textarea id="remarks" placeholder="Notes, issues, conditions..."></textarea>
+    </div>
+  </div>
+</div>
+
+<div class="save-bar">
+  <button class="save-btn" onclick="saveForm()">Save entry</button>
+  <div class="saved-msg" id="saved-msg"></div>
+  <button class="clear-btn" onclick="clearForm()">Clear form</button>
+</div>
+
+<script>
+const today = new Date();
+document.getElementById('today-date').textContent = today.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+document.getElementById('entry-date').value = today.toISOString().split('T')[0];
+
+function toggle(id) {
+  const body = document.getElementById('body-' + id);
+  const hdr = document.querySelector('#sec-' + id + ' .section-hdr');
+  const isCollapsed = body.classList.contains('collapsed');
+  body.classList.toggle('collapsed', !isCollapsed);
+  hdr.classList.toggle('collapsed', !isCollapsed);
+}
+
+function makeInputRow(cols, cells) {
+  const row = document.createElement('div');
+  row.className = 'entry-row';
+  row.style.gridTemplateColumns = cols;
+  cells.forEach(cell => {
+    const div = document.createElement('div');
+    div.className = 'cell';
+    if (cell.label) {
+      div.className += ' cell-label';
+      div.textContent = cell.label;
+    } else {
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.placeholder = '—';
+      inp.inputMode = cell.numeric ? 'decimal' : 'text';
+      div.appendChild(inp);
+    }
+    row.appendChild(div);
+  });
+  return row;
+}
+
+function addRockRow() {
+  const c = document.getElementById('rock-rows');
+  c.appendChild(makeInputRow('1fr 1fr 1fr 1.7fr', [
+    {numeric:true},{numeric:true},{numeric:true},{}
+  ]));
+}
+
+function buildSpoil() {
+  const c = document.getElementById('spoil-rows');
+  ["0 to 6'","6' to 12'","12' to 18'","18' and deeper"].forEach(label => {
+    c.appendChild(makeInputRow('1.2fr 1fr 1.7fr',[{label},{numeric:true},{}]));
+  });
+}
+function buildTrees() {
+  const c = document.getElementById('trees-rows');
+  ['6" to 12"','12" to 18"','18" to 24"','24" to 30"','30" and larger'].forEach(label => {
+    c.appendChild(makeInputRow('1.2fr 1fr 1.7fr',[{label},{numeric:true},{}]));
+  });
+}
+function buildDig() {
+  const c = document.getElementById('dig-rows');
+  ['Small Crew (3 men)','Large Crew (4+ men)'].forEach(label => {
+    c.appendChild(makeInputRow('1.4fr 1fr 1.7fr',[{label},{numeric:true},{}]));
+  });
+}
+function buildLocates() {
+  const c = document.getElementById('locates-rows');
+  ['Gas','Phone (FO)','Phone (Non-FO)','Power','TV','Storm','Water','Sewer'].forEach(label => {
+    c.appendChild(makeInputRow('1.2fr 1fr 1.7fr',[{label},{numeric:true},{}]));
+  });
+}
+
+for(let i=0;i<3;i++) addRockRow();
+buildSpoil(); buildTrees(); buildDig(); buildLocates();
+
+function collectData() {
+  const data = {
+    project: document.getElementById('proj-name').value,
+    projectNo: document.getElementById('proj-no').value,
+    date: document.getElementById('entry-date').value,
+    rock: [],
+    restrictedSpoil: {},
+    trees: {},
+    exploratoryDigging: {},
+    utilityLocates: {},
+    remarks: document.getElementById('remarks').value
+  };
+  document.querySelectorAll('#rock-rows .entry-row').forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    data.rock.push({length:inputs[0].value,width:inputs[1].value,depth:inputs[2].value,notes:inputs[3].value});
+  });
+  ['spoil','trees','dig','locates'].forEach(sec => {
+    const map = {spoil:'restrictedSpoil',trees:'trees',dig:'exploratoryDigging',locates:'utilityLocates'};
+    document.querySelectorAll(`#${sec}-rows .entry-row`).forEach(row => {
+      const label = row.querySelector('.cell-label').textContent;
+      const inputs = row.querySelectorAll('input');
+      data[map[sec]][label] = {qty:inputs[0].value, notes:inputs[1].value};
+    });
+  });
+  return data;
+}
+
+function saveForm() {
+  const data = collectData();
+  const key = 'fqt_' + Date.now();
+  try { localStorage.setItem(key, JSON.stringify(data)); } catch(e){}
+  const msg = document.getElementById('saved-msg');
+  msg.textContent = 'Entry saved!';
+  setTimeout(()=>msg.textContent='', 2500);
+}
+
+function clearForm() {
+  if(!confirm('Clear all entries?')) return;
+  document.querySelectorAll('input[type=text], input[type=date]').forEach(i => {
+    if(i.id !== 'entry-date') i.value = '';
+  });
+  document.getElementById('entry-date').value = today.toISOString().split('T')[0];
+  document.getElementById('remarks').value = '';
+  document.getElementById('rock-rows').innerHTML = '';
+  for(let i=0;i<3;i++) addRockRow();
+}
+</script>
+</body>
+</html>
